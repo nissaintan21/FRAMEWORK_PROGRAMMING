@@ -18,6 +18,11 @@ export class CreateOrderDto {
   readonly customerId: string;
 
   @IsOptional()
+  @IsString({ message: 'Nomor pesanan harus berupa teks' })
+  @MaxLength(50, { message: 'Nomor pesanan tidak boleh lebih dari 50 karakter' })
+  readonly orderNumber?: string;
+
+  @IsOptional()
   @IsString({ message: 'Status pesanan harus berupa teks' })
   @MaxLength(30, { message: 'Status pesanan tidak boleh lebih dari 30 karakter' })
   @IsIn(['pending', 'paid', 'processing', 'shipped', 'completed', 'cancelled'], {

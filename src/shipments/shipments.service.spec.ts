@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { ShipmentsService } from './shipments.service.js';
 import { Shipment } from './entities/shipment.entity.js';
-import { Order } from '../orders/entities/order.entity.js';
 
 describe('ShipmentsService', () => {
   let service: ShipmentsService;
@@ -22,10 +22,9 @@ describe('ShipmentsService', () => {
           },
         },
         {
-          provide: getRepositoryToken(Order),
+          provide: DataSource,
           useValue: {
-            findOneBy: vi.fn(),
-            save: vi.fn(),
+            transaction: vi.fn(),
           },
         },
       ],

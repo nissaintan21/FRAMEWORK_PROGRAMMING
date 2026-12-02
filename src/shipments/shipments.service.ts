@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Shipment } from './entities/shipment.entity.js';
 import { CreateShipmentDto } from './dto/create.shipment.js';
 import { Order } from '../orders/entities/order.entity.js';
@@ -10,8 +10,7 @@ export class ShipmentsService {
   constructor(
     @InjectRepository(Shipment)
     private readonly shipmentRepository: Repository<Shipment>,
-    @InjectRepository(Order)
-    private readonly orderRepository: Repository<Order>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async findAll(): Promise<Shipment[]> {
@@ -36,29 +35,34 @@ export class ShipmentsService {
   async create(createShipmentDto: CreateShipmentDto): Promise<Shipment> {
     const { orderId, courier, trackingNumber, status = 'pending' } = createShipmentDto;
 
-    const order = await this.orderRepository.findOneBy({ id: orderId });
-    if (!order) {
-      throw new NotFoundException(`Pesanan dengan ID ${orderId} tidak ditemukan`);
-    }
+    return await this.dataSource.transaction(async (manager) => {
+      const order = await manager.findOne(Order, {
+        where: { id: orderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) {
+        throw new NotFoundException(`Pesanan dengan ID ${orderId} tidak ditemukan`);
+      }
 
-    const shippedAt = status.toLowerCase() === 'shipped' ? new Date() : null;
-    const deliveredAt = status.toLowerCase() === 'delivered' ? new Date() : null;
+      const shippedAt = status.toLowerCase() === 'shipped' ? new Date() : null;
+      const deliveredAt = status.toLowerCase() === 'delivered' ? new Date() : null;
 
-    const shipment = this.shipmentRepository.create({
-      order,
-      courier,
-      trackingNumber: trackingNumber ?? null,
-      status,
-      shippedAt,
-      deliveredAt,
+      const shipment = manager.create(Shipment, {
+        order,
+        courier,
+        trackingNumber: trackingNumber ?? null,
+        status,
+        shippedAt,
+        deliveredAt,
+      });
+
+      if (status.toLowerCase() === 'shipped' || status.toLowerCase() === 'delivered') {
+        order.status = status.toLowerCase();
+        await manager.save(Order, order);
+      }
+
+      return await manager.save(Shipment, shipment);
     });
-
-    if (status.toLowerCase() === 'shipped' || status.toLowerCase() === 'delivered') {
-      order.status = status.toLowerCase();
-      await this.orderRepository.save(order);
-    }
-
-    return await this.shipmentRepository.save(shipment);
   }
 
   async updateStatus(id: string, status: string): Promise<Shipment> {
