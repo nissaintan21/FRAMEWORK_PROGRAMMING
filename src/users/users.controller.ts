@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service.js';
 import { CreateUsersDto } from './dto/create-users.dto.js';
+import { AssignRoleDto } from './dto/assign-role.dto.js';
 
 @Controller('users')
 export class UsersController {
@@ -33,4 +34,12 @@ export class UsersController {
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.remove(id);
   }
+
+  @Post(':id/assign-role')
+assignRole(
+  @Param('id', ParseIntPipe) id: number,
+  @Body() dto: AssignRoleDto,
+) {
+  return this.usersService.assignRole(id, dto);
+}
 }

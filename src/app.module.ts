@@ -18,6 +18,8 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { ShipmentsModule } from './shipments/shipments.module.js';
 import { OrderItemsModule } from './order_items/order_items.module.js';
 import { CustomerAddressesModule } from './customer_addresses/customer_addresses.module.js';
+import { RolesModule } from './roles/roles.module.js';
+import { PermissionsModule } from './permissions/permissions.module.js';
 
 // Trik penanganan kompatibilitas ESM/NodeNext untuk Joi
 const Joi = (JoiModule as any).default || JoiModule;
@@ -52,7 +54,7 @@ const Joi = (JoiModule as any).default || JoiModule;
         database: configService.get<string>('DB_DATABASE'),
 
         autoLoadEntities: true,
-        synchronize: configService.get<string>('NODE_ENV') === 'development',
+        synchronize: false
       }),
     }),
 
@@ -66,6 +68,8 @@ const Joi = (JoiModule as any).default || JoiModule;
     ShipmentsModule,
     OrderItemsModule,
     CustomerAddressesModule,
+    RolesModule,
+    PermissionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
